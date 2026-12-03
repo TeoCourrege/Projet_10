@@ -1,0 +1,41 @@
+{
+  "system": "baseline",
+  "n_cases": 2,
+  "error_rate": 0.0,
+  "judge_errors": 0,
+  "overall": {
+    "faithfulness": 0.833,
+    "answer_relevancy": 0.855,
+    "context_precision": 1.0,
+    "context_recall": 0.75,
+    "factual_correctness": 0.32,
+    "latency_ms": 4372.946
+  },
+  "by_category": {
+    "simple": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.873,
+      "context_precision": 1.0,
+      "context_recall": 0.5,
+      "factual_correctness": 0.2,
+      "latency_ms": 2762.687
+    },
+    "textuel": {
+      "faithfulness": 0.667,
+      "answer_relevancy": 0.837,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "factual_correctness": 0.44,
+      "latency_ms": 5983.206
+    }
+  },
+  "targets": {
+    "faithfulness": 0.8,
+    "answer_relevancy": 0.8,
+    "context_precision": 0.7,
+    "context_recall": 0.7,
+    "factual_correctness": 0.6,
+    "routing_ok": 0.9,
+    "refusal_ok": 0.9
+  }
+}

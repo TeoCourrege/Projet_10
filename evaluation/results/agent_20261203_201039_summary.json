@@ -1,0 +1,87 @@
+{
+  "system": "agent",
+  "n_cases": 18,
+  "error_rate": 0.0,
+  "judge_errors": 0,
+  "overall": {
+    "faithfulness": 0.672,
+    "answer_relevancy": 0.696,
+    "context_precision": 0.706,
+    "context_recall": 0.616,
+    "factual_correctness": 0.308,
+    "routing_ok": 1.0,
+    "refusal_ok": 1.0,
+    "latency_ms": 3134.108
+  },
+  "by_category": {
+    "bruite": {
+      "faithfulness": 0.917,
+      "answer_relevancy": 0.734,
+      "context_precision": 1.0,
+      "context_recall": 0.667,
+      "factual_correctness": 0.217,
+      "routing_ok": 1.0,
+      "refusal_ok": null,
+      "latency_ms": 2819.083
+    },
+    "complexe": {
+      "faithfulness": 0.633,
+      "answer_relevancy": 0.896,
+      "context_precision": 1.0,
+      "context_recall": 0.833,
+      "factual_correctness": 0.237,
+      "routing_ok": 1.0,
+      "refusal_ok": null,
+      "latency_ms": 2785.932
+    },
+    "hors_perimetre": {
+      "faithfulness": 0.694,
+      "answer_relevancy": 0.0,
+      "context_precision": 1.0,
+      "context_recall": 0.667,
+      "factual_correctness": 0.803,
+      "routing_ok": null,
+      "refusal_ok": 1.0,
+      "latency_ms": 2304.697
+    },
+    "mixte": {
+      "faithfulness": 0.952,
+      "answer_relevancy": 0.862,
+      "context_precision": 0.167,
+      "context_recall": 0.556,
+      "factual_correctness": 0.3,
+      "routing_ok": 1.0,
+      "refusal_ok": null,
+      "latency_ms": 2916.381
+    },
+    "simple": {
+      "faithfulness": 0.222,
+      "answer_relevancy": 0.826,
+      "context_precision": 1.0,
+      "context_recall": 0.556,
+      "factual_correctness": 0.167,
+      "routing_ok": 1.0,
+      "refusal_ok": null,
+      "latency_ms": 2994.79
+    },
+    "textuel": {
+      "faithfulness": 0.614,
+      "answer_relevancy": 0.856,
+      "context_precision": 0.067,
+      "context_recall": 0.417,
+      "factual_correctness": 0.127,
+      "routing_ok": 1.0,
+      "refusal_ok": null,
+      "latency_ms": 4983.763
+    }
+  },
+  "targets": {
+    "faithfulness": 0.8,
+    "answer_relevancy": 0.8,
+    "context_precision": 0.7,
+    "context_recall": 0.7,
+    "factual_correctness": 0.6,
+    "routing_ok": 0.9,
+    "refusal_ok": 0.9
+  }
+}

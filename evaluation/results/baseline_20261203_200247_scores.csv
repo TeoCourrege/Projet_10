@@ -1,0 +1,48 @@
+id,category,system,question,answer,reference,faithfulness,answer_relevancy,context_precision,context_recall,factual_correctness,judge_errors,routing_ok,refusal_ok,latency_ms,error,tools_used,sql,n_contexts
+SIM-01,simple,baseline,Combien de points Shai Gilgeous-Alexander a-t-il marqués cette saison ?,"D'après les données fournies dans la feuille **""Analyse""** du fichier **regular NBA.xlsx**, **Shai Gilgeous-Alexander (SGA)** a marqué un total de **2 485 points** cette saison en saison régulière.
+
+*(Source : Ligne 88 de la feuille ""Analyse"", colonne ""Nombre de point total"")*
+
+---
+**Contexte supplémentaire** (pour animer le débat) :
+- Avec **2 485 points**, SGA se classe parmi les **meilleurs marqueurs de la ligue** cette saison.
+- Son **efficacité** est impressionnante :
+  - **51,9%** de réussite aux tirs (FGM%)
+  - **37,5%** à 3 points
+  - **89,8%** aux lancers francs (FT%)
+- Son **impact global** est estimé à **19,9** (PIE ou Player Impact Estimate), ce qui montre son influence au-delà du scoring.
+
+**Débat ouvert** :
+- Certains fans pourraient argumenter que son jeu est trop axé sur les **lancers francs** (89,8% FT%) plutôt que sur des tirs à haute difficulté.
+- D'autres mettraient en avant son **leadership** (mentionné dans les discussions Reddit) et sa capacité à performer sous pression (ex. : ""Dame time, big balls, reggie choke"").
+
+Tu veux creuser un autre aspect de sa saison ? 🏀🔥","Shai Gilgeous-Alexander (OKC) a marqué 2485 points en 76 matchs, soit 32,7 points par match.",1.0,0.8734376662738317,0.9999999999,0.5,0.2,0,,,2762.686900096014,,vector_search,,5
+TXT-01,textuel,baseline,"Selon les discussions Reddit, quel joueur des Knicks est salué pour ses performances en playoffs et pourquoi ?","**🔥 *NBA Analyst AI* répond à la question du fan 🔥**
+
+D’après les discussions sur Reddit, **Julius Randle** est clairement le joueur des Knicks le plus salué pour ses performances en playoffs cette année. Voici pourquoi les fans le mettent en avant :
+
+### **1️⃣ Une résurrection offensive et défensive**
+- **Efficacité à 3 points** : Randle a explosé à 45% derrière l’arc cette saison (contre 33% en carrière), ce qui a été un énorme boost pour l’attaque des Knicks. Les fans soulignent que cela équilibre les mauvaises séries de Donte DiVincenzo, Jalen Brunson ou Mitchell Robinson.
+- **Bully Ball physique** : Son jeu physique en attaque (post-ups, drives) a été dévastateur, forçant même des légendes comme LeBron James à s’épuiser en défense.
+- **Défense engagée** : Contrairement à ses années passées où il était critiqué pour son manque d’implication défensive, Randle semble enfin *focusé* et *discipliné* sur ce côté du terrain.
+
+### **2️⃣ Une réponse aux critiques passées**
+- **Beyblade allegations** : Beaucoup de fans pensaient que Randle était un joueur ""tout en spin moves"" (mouvements de rotation) sans impact réel. Cette année, il a prouvé qu’il pouvait dominer physiquement et lire les défenses, même en playoffs.
+- **Performances sous pression** : Malgré des blessures récurrentes en playoffs passés (entorses à la cheville, etc.), Randle a enfin eu l’opportunité de briller sans être freiné par des problèmes physiques.
+
+### **3️⃣ Un leader qui porte son équipe**
+- **Lecture des doubles** : Les fans notent qu’il sait quand forcer le jeu en 1 contre 1 et quand passer la balle (contrairement à des joueurs comme Evan Mobley, critiqué pour son iso excessif).
+- **Impact mental** : Son énergie et son engagement ont redonné confiance à une franchise qui manquait de stabilité en playoffs ces dernières années.
+
+### **💬 Citations clés des fans :**
+- *""Randle’s playoff reputation ignores the circumstances… C’est sa première vraie chance de briller en playoffs sans blessure.""* (TappedRidgeline)
+- *""Son bully ball a parfaitement fonctionné, et sa défense est une raison majeure pour laquelle LeBron a manqué de jus.""* (MG MN)
+- *""Il a dépassé le stade du 'Beyblade' depuis des années… enfin, il peut montrer qui il est vraiment.""* (flyingcrayons)
+
+### **⚠️ Un bémol ?**
+Certains fans restent sceptiques sur sa capacité à maintenir ce niveau en **2e tour** (s’il affronte les Warriors ou les Rockets), mais pour l’instant, il est **le grand héros des Knicks en playoffs 2025**.
+
+---
+**🎤 *Débat ouvert* :**
+*Randle mérite-t-il d’être considéré comme un All-Star cette année ? Ou est-ce juste un effet de série en playoffs ?*
+*(Réponds avec 🔥 pour oui, ❄️ pour non !)*","Julius Randle est salué comme une révélation : son jeu physique (« bully ball ») fonctionne en attaque, il fait la bonne lecture face aux prises à deux et s'implique davantage en défense ; les fans estiment qu'il fait taire les critiques (« beyblade allegations »).",0.6666666666666666,0.8371719806242076,0.99999999995,1.0,0.44,0,,,5983.205599943176,,vector_search,,5
