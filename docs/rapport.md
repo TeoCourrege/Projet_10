@@ -163,7 +163,7 @@ déterministe.
 
 ### 3.3 Protocole
 
-- Mêmes questions, même juge (`mistral-large-latest`, température 0,01), même implémentation de métriques (`ragas.metrics.collections`, v0.4) pour les deux systèmes.
+- Mêmes questions (3 par catégorie, 18 au total), même juge (`mistral-medium-latest`, température 0,1, sortie contrainte par schéma JSON), même implémentation de métriques (`ragas.metrics.collections`, v0.4) pour les deux systèmes.
 - Juge différent et plus puissant que le générateur (`mistral-small`), pour limiter le biais d'auto-évaluation.
 - Pour l'agent, les **résultats SQL** sont fournis comme `retrieved_contexts` : la faithfulness mesure donc aussi la fidélité aux chiffres de la base.
 - Faithfulness et métriques de contexte ne sont pas calculées quand aucun contexte n'existe (refus direct) : elles apparaissent en `n/a` et ne sont pas comptées comme 0.
@@ -174,8 +174,76 @@ déterministe.
 ## 4. Résultats
 
 <!-- RESULTS:START -->
-_Section générée automatiquement : lancer `python evaluation/evaluate_ragas.py --system baseline`,
-`python evaluation/evaluate_ragas.py --system agent`, puis `python evaluation/compare_results.py`._
+_Généré par `evaluation/compare_results.py` à partir de `baseline_20261203_200418_scores.csv` et `agent_20261203_201039_scores.csv`._
+
+### Synthèse globale
+
+|                                |   Baseline |   Agent |        Δ |   Cible | Agent ≥ cible   |
+|:-------------------------------|-----------:|--------:|---------:|--------:|:----------------|
+| Faithfulness                   |       0.28 |    0.67 |     0.39 |    0.80 | ⚠️              |
+| Answer relevancy               |       0.82 |    0.70 |    -0.13 |    0.80 | ⚠️              |
+| Context precision              |       0.34 |    0.71 |     0.37 |    0.70 | ✅               |
+| Context recall                 |       0.33 |    0.62 |     0.29 |    0.70 | ⚠️              |
+| Factual correctness            |       0.08 |    0.31 |     0.23 |    0.60 | ⚠️              |
+| Refus correct (hors périmètre) |       0.33 |    1.00 |     0.67 |    0.90 | ✅               |
+| Latence moyenne (ms)           |    5702.67 | 3134.11 | -2568.56 |  n/a    | —               |
+
+![Scores globaux](img/metrics_overall.png)
+
+### Factual correctness par catégorie
+
+| category       |   Baseline |   Agent |     Δ |
+|:---------------|-----------:|--------:|------:|
+| simple         |       0.05 |    0.17 |  0.12 |
+| complexe       |       0.00 |    0.24 |  0.24 |
+| bruite         |       0.05 |    0.22 |  0.16 |
+| textuel        |       0.26 |    0.13 | -0.13 |
+| mixte          |       0.00 |    0.30 |  0.30 |
+| hors_perimetre |       0.10 |    0.80 |  0.71 |
+
+### Faithfulness par catégorie
+
+| category       |   Baseline |   Agent |     Δ |
+|:---------------|-----------:|--------:|------:|
+| simple         |       0.39 |    0.22 | -0.17 |
+| complexe       |       0.42 |    0.63 |  0.21 |
+| bruite         |       0.25 |    0.92 |  0.67 |
+| textuel        |       0.48 |    0.61 |  0.13 |
+| mixte          |       0.08 |    0.95 |  0.87 |
+| hors_perimetre |       0.00 |    0.69 |  0.69 |
+
+### Context recall par catégorie
+
+| category       |   Baseline |   Agent |     Δ |
+|:---------------|-----------:|--------:|------:|
+| simple         |       0.17 |    0.56 |  0.39 |
+| complexe       |       0.00 |    0.83 |  0.83 |
+| bruite         |       0.22 |    0.67 |  0.44 |
+| textuel        |       0.92 |    0.42 | -0.50 |
+| mixte          |       0.33 |    0.56 |  0.22 |
+| hors_perimetre |       0.33 |    0.67 |  0.33 |
+
+![Scores par catégorie](img/metrics_by_category.png)
+
+### Fiabilité et latence
+
+| system   |   cas |   erreurs |   latence_p50_ms |   latence_p95_ms |
+|:---------|------:|----------:|-----------------:|-----------------:|
+| agent    |    18 |         0 |          2724.40 |          4528.22 |
+| baseline |    18 |         0 |          5215.00 |         10664.53 |
+
+### Cas les plus faibles de l'agent
+
+| id     | category   |   score_moyen |   factual_correctness |   faithfulness | tools_used                     |
+|:-------|:-----------|--------------:|----------------------:|---------------:|:-------------------------------|
+| TXT-01 | textuel    |          0.31 |                  0.00 |           0.83 | search_reports                 |
+| TXT-03 | textuel    |          0.40 |                  0.29 |           0.60 | search_reports                 |
+| SIM-01 | simple     |          0.44 |                  0.00 |           0.00 | query_nba_stats                |
+| MIX-03 | mixte      |          0.52 |                  0.57 |           1.00 | query_nba_stats,search_reports |
+| TXT-02 | textuel    |          0.54 |                  0.09 |           0.41 | search_reports                 |
+| SIM-02 | simple     |          0.56 |                  0.00 |           0.00 | query_nba_stats                |
+| MIX-01 | mixte      |          0.57 |                  0.33 |           0.86 | query_nba_stats,search_reports |
+| CPX-02 | complexe   |          0.58 |                  0.00 |           0.00 | query_nba_stats                |
 <!-- RESULTS:END -->
 
 ### 4.1 Interprétation
@@ -224,7 +292,7 @@ inventé. »
 ## 7. Limites et biais de l'évaluation
 
 1. **LLM juge** : les métriques RAGAS sont produites par un LLM. Elles varient d'une exécution à l'autre (quelques points) et dépendent du modèle juge : changer de juge peut décaler tous les scores. Les comparaisons ne sont valides qu'à juge constant. Mistral juge Mistral : le biais d'auto-préférence est atténué (modèle différent) mais pas éliminé.
-2. **Taille de l'échantillon** : 36 questions, dont 5 à 8 par catégorie. Une question représente 12 à 20 points de moyenne dans sa catégorie : seuls les écarts importants sont interprétables. Il faudrait au moins 100 questions, idéalement issues de vrais utilisateurs.
+2. **Taille de l'échantillon** : 18 questions évaluées (3 par catégorie, sur 36 disponibles). Une question représente 33 points de moyenne dans sa catégorie : seuls les écarts importants sont interprétables. Il faudrait au moins 100 questions, idéalement issues de vrais utilisateurs.
 3. **Références rédigées par l'auteur du système** : risque de biais de confirmation (questions formulées comme le système les comprend). Les catégories bruitée et hors périmètre limitent ce biais sans le supprimer.
 4. **Couverture du NL→SQL** : les ambiguïtés métier ne sont résolues que par les conventions du prompt. Par exemple, « meilleur % à 3 points » dépend du seuil de tentatives retenu ; un joueur transféré est rattaché uniquement à sa dernière équipe (les totaux par équipe en sont faussés) ; les noms accentués (« Jokić ») nécessitent une recherche approximative. Une question correcte en langage naturel peut produire un SQL valide mais sémantiquement faux, que RAGAS ne détecte que via la factual correctness.
 5. **Applicabilité des métriques aux contextes SQL** : context precision et context recall ont été conçus pour des passages de texte. Appliqués à un tableau SQL de 1 à 5 lignes, ils sont souvent binaires (0 ou 1).
