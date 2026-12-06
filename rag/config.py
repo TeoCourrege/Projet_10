@@ -25,7 +25,10 @@ class Settings(BaseSettings):
     # --- Modèles ---
     chat_model: str = "mistral-small-latest"
     embedding_model: str = "mistral-embed"
-    judge_model: str = "mistral-large-latest"
+    judge_model: str = "mistral-medium-latest"
+    # The judge's output is schema-constrained (a few hundred tokens): this cap is only a safety net.
+    judge_max_tokens: int = Field(2048, gt=0)
+    judge_timeout_s: float = Field(60.0, gt=0)
     mistral_base_url: str = "https://api.mistral.ai/v1"
 
     # --- Données ---
