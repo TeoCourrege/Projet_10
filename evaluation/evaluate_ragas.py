@@ -2,7 +2,7 @@
 
 Pour chaque cas de test (evaluation/test_cases.json, validé par `TestCase`) :
   1. le système évalué (`baseline` = prototype, `agent` = RAG + Tool SQL) répond ;
-  2. un LLM juge (Mistral Large, différent du générateur) calcule 5 métriques RAGAS ;
+  2. un LLM juge (Mistral Medium, différent du générateur) calcule 5 métriques RAGAS ;
   3. des métriques opérationnelles sont ajoutées (latence, erreurs, routage, refus).
 
 Métriques RAGAS (0 → 1) :
@@ -16,6 +16,8 @@ Sorties dans evaluation/results/ :
   <système>_<horodatage>_responses.jsonl  réponses brutes (réutilisables avec --responses)
   <système>_<horodatage>_scores.csv       une ligne par question
   <système>_<horodatage>_summary.json     moyennes globales et par catégorie
+
+Par défaut, 3 cas par catégorie (18 cas) : `--per-category 0` évalue les 36 cas.
 
 Usage :
     python evaluation/evaluate_ragas.py --system baseline
@@ -65,10 +67,16 @@ _TOOL_FOR = {"sql": {"query_nba_stats"}, "rag": {"search_reports"}, "both": {"qu
 
 
 # --------------------------------------------------------------------------- données
-def load_test_cases(path: Path, categories: list[str] | None, ids: list[str] | None, limit: int | None):
+def load_test_cases(path: Path, categories: list[str] | None, ids: list[str] | None, limit: int | None,
+                    per_category: int = 0):
     cases = [TestCase.model_validate(c) for c in json.loads(path.read_text(encoding="utf-8"))]
     if len({c.id for c in cases}) != len(cases):
         raise ValueError("Identifiants de cas de test dupliqués")
+    if per_category and not ids:
+        by_category: dict[str, list[TestCase]] = {}
+        for c in cases:
+            by_category.setdefault(c.category, []).append(c)
+        cases = [c for group in by_category.values() for c in group[:per_category]]
     if categories:
         cases = [c for c in cases if c.category in categories]
     if ids:
@@ -109,6 +117,7 @@ def refusal_ok(case: TestCase, response: RAGResponse) -> float | None:
 
 # --------------------------------------------------------------------------- RAGAS
 def build_metrics():
+    import instructor
     from openai import AsyncOpenAI
     from ragas.embeddings import embedding_factory
     from ragas.llms import llm_factory
@@ -118,12 +127,22 @@ def build_metrics():
 
     settings = get_settings()
     # API Mistral compatible OpenAI : permet d'utiliser le backend « instructor » de RAGAS.
-    client = AsyncOpenAI(api_key=settings.require_mistral_key(), base_url=settings.mistral_base_url, max_retries=8)
-    judge = llm_factory(settings.judge_model, provider="mistral", client=client, max_tokens=4096)
+    client = AsyncOpenAI(api_key=settings.require_mistral_key(), base_url=settings.mistral_base_url,
+                         max_retries=6, timeout=settings.judge_timeout_s)
+    judge = llm_factory(
+        settings.judge_model, provider="mistral", client=client,
+        # JSON_SCHEMA constrains decoding to the metric's schema: plain JSON mode let the judge loop until max_tokens.
+        mode=instructor.Mode.JSON_SCHEMA,
+        max_tokens=settings.judge_max_tokens,
+        # RAGAS defaults (0.01 / top_p 0.1) are near-greedy and keep a repeating judge stuck in its loop.
+        temperature=0.1, top_p=1.0,
+        max_retries=2,
+    )
     embeddings = embedding_factory("openai", model=settings.embedding_model, client=client)
     return {
         "faithfulness": Faithfulness(llm=judge),
-        "answer_relevancy": AnswerRelevancy(llm=judge, embeddings=embeddings, strictness=3),
+        # Near-deterministic judge: extra generated questions would be identical, strictness>1 only costs calls.
+        "answer_relevancy": AnswerRelevancy(llm=judge, embeddings=embeddings, strictness=1),
         "context_precision": ContextPrecisionWithReference(llm=judge),
         "context_recall": ContextRecall(llm=judge),
         "factual_correctness": FactualCorrectness(llm=judge, mode="f1"),
@@ -142,25 +161,36 @@ async def _score_one(metrics: dict, case: TestCase, response: RAGResponse, semap
         "context_recall": dict(user_input=case.question, retrieved_contexts=contexts, reference=case.reference),
         "factual_correctness": dict(response=response.answer, reference=case.reference),
     }
-    for name, metric in metrics.items():
-        if name in {"faithfulness", "context_precision", "context_recall"} and not contexts:
-            # Sans contexte, ces métriques ne sont pas définies (ex. refus direct de l'agent).
-            continue
+
+    async def run(name: str, metric) -> None:
         async with semaphore:
             try:
                 result = await metric.ascore(**kwargs[name])
                 value = float(result.value)
                 scores[name] = None if math.isnan(value) else value
             except Exception as exc:
+                scores["judge_errors"] += 1
                 logger.warning("RAGAS %s échoué sur %s : %s", name, case.id, exc)
+
+    scores["judge_errors"] = 0
+    await asyncio.gather(*(
+        run(name, metric) for name, metric in metrics.items()
+        # Sans contexte, ces métriques ne sont pas définies (ex. refus direct de l'agent).
+        if contexts or name not in {"faithfulness", "context_precision", "context_recall"}
+    ))
     return scores
 
 
 async def score_all(cases: list[TestCase], responses: list[RAGResponse], concurrency: int) -> list[dict]:
     metrics = build_metrics()
     semaphore = asyncio.Semaphore(concurrency)
+    start = time.perf_counter()
     with logfire.span("scoring ragas", n=len(cases)):
-        return await asyncio.gather(*(_score_one(metrics, c, r, semaphore) for c, r in zip(cases, responses)))
+        scores = await asyncio.gather(*(_score_one(metrics, c, r, semaphore) for c, r in zip(cases, responses)))
+    n_errors = sum(s.get("judge_errors", 0) for s in scores)
+    logger.info("Scoring RAGAS : %d cas en %.0f s, %d appel(s) juge en échec", len(cases),
+                time.perf_counter() - start, n_errors)
+    return scores
 
 
 # --------------------------------------------------------------------------- agrégation
@@ -179,12 +209,14 @@ def build_table(cases: list[TestCase], responses: list[RAGResponse], ragas_score
 
 def summarise(df: pd.DataFrame) -> dict:
     cols = RAGAS_METRICS + ["routing_ok", "refusal_ok", "latency_ms"]
+    judge_errors = int(df["judge_errors"].fillna(0).sum()) if "judge_errors" in df else 0
     by_cat = df.groupby("category")[cols].mean(numeric_only=True).round(3)
     overall = df[cols].mean(numeric_only=True).round(3)
     return {
         "system": df["system"].iloc[0],
         "n_cases": int(len(df)),
         "error_rate": round(float(df["error"].notna().mean()), 3),
+        "judge_errors": judge_errors,
         "overall": {k: (None if pd.isna(v) else float(v)) for k, v in overall.items()},
         "by_category": json.loads(by_cat.to_json(orient="index")),
         "targets": TARGETS,
@@ -192,7 +224,8 @@ def summarise(df: pd.DataFrame) -> dict:
 
 
 def print_summary(summary: dict) -> None:
-    print(f"\n=== {summary['system']} — {summary['n_cases']} cas — taux d'erreur {summary['error_rate']:.0%} ===")
+    print(f"\n=== {summary['system']} — {summary['n_cases']} cas — taux d'erreur {summary['error_rate']:.0%} "
+          f"— échecs juge {summary.get('judge_errors', 0)} ===")
     for metric, value in summary["overall"].items():
         target = TARGETS.get(metric)
         flag = "" if value is None or target is None else ("✅" if value >= target else "⚠️")
@@ -208,14 +241,15 @@ def main() -> None:
     parser.add_argument("--categories", nargs="*")
     parser.add_argument("--ids", nargs="*")
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--per-category", type=int, default=3, help="Cas gardés par catégorie (0 = tous)")
     parser.add_argument("--responses", type=Path, help="Réutiliser des réponses déjà générées (JSONL)")
-    parser.add_argument("--concurrency", type=int, default=2, help="Appels juge simultanés (rate limit Mistral)")
+    parser.add_argument("--concurrency", type=int, default=4, help="Métriques calculées simultanément (rate limit Mistral)")
     parser.add_argument("--pause", type=float, default=1.0, help="Pause (s) entre deux questions")
     parser.add_argument("--skip-ragas", action="store_true", help="Seulement générer les réponses")
     args = parser.parse_args()
 
     setup_observability(f"evaluate-{args.system}")
-    cases = load_test_cases(args.test_cases, args.categories, args.ids, args.limit)
+    cases = load_test_cases(args.test_cases, args.categories, args.ids, args.limit, args.per_category)
     logger.info("%d cas de test chargés", len(cases))
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -227,7 +261,9 @@ def main() -> None:
                 r.question: r for r in (RAGResponse.model_validate_json(line)
                                         for line in args.responses.read_text(encoding="utf-8").splitlines() if line)
             }
-            responses = [by_question[c.question] for c in cases]
+            responses = [by_question[c.question] for c in cases if c.question in by_question]
+            if len(responses) != len(cases):
+                raise SystemExit(f"{len(cases) - len(responses)} cas absents de {args.responses}")
         else:
             responses = generate_responses(cases, args.system, args.pause)
             Path(f"{prefix}_responses.jsonl").write_text(
