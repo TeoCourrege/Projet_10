@@ -217,10 +217,10 @@ python evaluation/evaluate_ragas.py --system agent      # mesure APRÈS
 python evaluation/compare_results.py                     # tableaux + graphiques → docs/rapport.md
 ```
 
-- Le jeu de test (`evaluation/test_cases.json`) contient **36 questions** en 6 catégories : simples, complexes, bruitées, textuelles, mixtes (texte + chiffres) et hors périmètre. Les références chiffrées ont été calculées directement dans la base.
-- Le juge RAGAS est `mistral-large-latest`, un modèle différent du générateur (`mistral-small-latest`) pour limiter l'auto-complaisance.
-- Coût indicatif : environ 36 questions × (1 réponse + environ 10 appels juge) par système. Avec un compte Mistral gratuit (limite de débit), compter 15 à 30 minutes par système. `--pause` et `--concurrency` règlent le débit.
-- Options : `--categories simple mixte`, `--ids SIM-01 HP-02`, `--limit 5` (essai rapide), `--responses <fichier>` (re-noter sans régénérer), `--skip-ragas`.
+- Le jeu de test (`evaluation/test_cases.json`) contient **36 questions** en 6 catégories : simples, complexes, bruitées, textuelles, mixtes (texte + chiffres) et hors périmètre. Les références chiffrées ont été calculées directement dans la base. Par défaut, l'évaluation garde **3 questions par catégorie (18)** ; `--per-category 0` les reprend toutes.
+- Le juge RAGAS est `mistral-medium-latest`, un modèle différent du générateur (`mistral-small-latest`) pour limiter l'auto-complaisance. Ses sorties sont contraintes par le schéma JSON de chaque métrique (`Mode.JSON_SCHEMA`, température 0,1), ce qui évite les réponses qui bouclent jusqu'à la limite de tokens.
+- Coût indicatif : 18 questions × (1 réponse + environ 10 appels juge) par système, soit quelques minutes avec `--concurrency 4` (défaut). Le nombre d'appels juge en échec est affiché en fin de run et écrit dans `*_summary.json` (`judge_errors`). `--pause` et `--concurrency` règlent le débit.
+- Options : `--per-category N`, `--categories simple mixte`, `--ids SIM-01 HP-02`, `--limit 5` (essai rapide), `--responses <fichier>` (re-noter sans régénérer), `--skip-ragas`.
 - Les sorties vont dans `evaluation/results/` : réponses brutes (`*_responses.jsonl`), scores par question (`*_scores.csv`) et synthèse (`*_summary.json`).
 
 Détail des métriques, des seuils cibles et de leur interprétation : [`docs/rapport.md`](docs/rapport.md) §3.
@@ -341,6 +341,7 @@ modèle simulé (routage, refus d'un chiffre inventé), métriques d'évaluation
 | `Base … absente` | Lancer `python scripts/load_excel_to_db.py` |
 | EasyOCR : `CERTIFICATE_VERIFY_FAILED` au premier lancement | Le téléchargement des modèles OCR est bloqué (proxy d'entreprise). Changer de réseau, ou utiliser `--reuse-legacy-ocr` |
 | Erreurs `429` pendant l'évaluation | Limite de débit Mistral : `--concurrency 1 --pause 3` |
+| Évaluation lente, `RAGAS … échoué … max_tokens length limit` | Le juge boucle jusqu’à la limite : baisser `JUDGE_MAX_TOKENS` (défaut 2048) pour échouer vite |
 | Rien dans Logfire | Vérifier `LOGFIRE_TOKEN` dans `.env` (sinon les logs sont seulement dans `logs/`) |
 
 ---
